@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Güller</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        let progress = 0;
+        const maxProgress = 1;
+        const growthSpeed = 0.005;
+        
+        function drawGrass(x, height, curve) {
+            const p = Math.min(progress, 1);
+            
+            ctx.strokeStyle = '#1a4d1a';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#2d7a2d';
+            
+            ctx.beginPath();
+            ctx.moveTo(x, canvas.height);
+            ctx.quadraticCurveTo(x + curve, canvas.height - height * 0.5 * p, x + curve * 0.3, canvas.height - height * p);
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        function drawRosePetal(x, y, size, rotation, layer) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            const colors = [
+                ['#d4a5d4', '#b19cd9', '#8968cd'],
+                ['#b19cd9', '#9d7ab8', '#7a5a9a'],
+                ['#9d7ab8', '#7a5a9a', '#5d3a8f']
+            ];
+            
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
+            gradient.addColorStop(0, colors[layer][0]);
+            gradient.addColorStop(0.5, colors[layer][1]);
+            gradient.addColorStop(1, colors[layer][2]);
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = colors[layer][0];
+            
+            ctx.beginPath();
+            ctx.ellipse(0, 0, size * 0.8, size, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        function drawRose(x, y, size, rotation) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            // Dış taç yapraklar (5 yaprak)
+            for (let i = 0; i < 5; i++) {
+                const angle = (Math.PI * 2 / 5) * i;
+                drawRosePetal(
+                    Math.cos(angle) * size * 0.7,
+                    Math.sin(angle) * size * 0.7,
+                    size * 0.6,
+                    angle,
+                    0
+                );
+            }
+            
+            // Orta taç yapraklar (4 yaprak)
+            for (let i = 0; i < 4; i++) {
+                const angle = (Math.PI * 2 / 4) * i + 0.4;
+                drawRosePetal(
+                    Math.cos(angle) * size * 0.4,
+                    Math.sin(angle) * size * 0.4,
+                    size * 0.45,
+                    angle,
+                    1
+                );
+            }
+            
+            // İç spiral (gül merkezi)
+            for (let i = 0; i < 3; i++) {
+                const angle = (Math.PI * 2 / 3) * i + 0.8;
+                drawRosePetal(
+                    Math.cos(angle) * size * 0.15,
+                    Math.sin(angle) * size * 0.15,
+                    size * 0.3,
+                    angle,
+                    2
+                );
+            }
+            
+            // Merkez
+            const centerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.15);
+            centerGradient.addColorStop(0, '#7a5a9a');
+            centerGradient.addColorStop(1, '#4a2a6a');
+            
+            ctx.fillStyle = centerGradient;
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = '#b19cd9';
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        function drawLeaf(x, y, size, rotation) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+            
+            const gradient = ctx.createLinearGradient(0, -size, 0, size);
+            gradient.addColorStop(0, '#3a5a3a');
+            gradient.addColorStop(0.5, '#2a4a2a');
+            gradient.addColorStop(1, '#1a3a1a');
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#4a7a4a';
+            
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.quadraticCurveTo(size * 0.5, -size * 0.3, size * 0.3, 0);
+            ctx.quadraticCurveTo(size * 0.5, size * 0.3, 0, size);
+            ctx.quadraticCurveTo(-size * 0.5, size * 0.3, -size * 0.3, 0);
+            ctx.quadraticCurveTo(-size * 0.5, -size * 0.3, 0, -size);
+            ctx.fill();
+            
+            // Yaprak damarı
+            ctx.strokeStyle = '#2a3a2a';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.lineTo(0, size);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+        
+        function drawRoseStem(x, baseY, height, scale, offset) {
+            const p = Math.min(Math.max(progress - offset, 0), 1);
+            if (p < 0.01) return;
+            
+            const stemHeight = height * p;
+            const stemY = baseY - stemHeight;
+            
+            // Sap
+            ctx.strokeStyle = '#2a4a2a';
+            ctx.lineWidth = 5 * scale;
+            ctx.lineCap = 'round';
+            
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#4a7a4a';
+            
+            ctx.beginPath();
+            ctx.moveTo(x, baseY);
+            ctx.quadraticCurveTo(x - 10 * scale, baseY - stemHeight * 0.5, x, stemY);
+            ctx.stroke();
+            
+            // Yapraklar (3-4 tane)
+            const leafCount = Math.floor(4 * p);
+            for (let i = 0; i < leafCount; i++) {
+                const t = (i + 1) / 5;
+                const leafY = baseY - stemHeight * t;
+                const leafX = x + (i % 2 === 0 ? -1 : 1) * 20 * scale;
+                const leafRotation = i % 2 === 0 ? -0.6 : 0.6;
+                
+                drawLeaf(leafX, leafY, 20 * scale, leafRotation);
+            }
+            
+            // Gül çiçeği
+            if (p > 0.6) {
+                const roseP = (p - 0.6) / 0.4;
+                drawRose(x, stemY - 10 * scale, 35 * scale * roseP, offset * 0.5);
+            }
+            
+            // Işık parçacıkları
+            if (p > 0.8) {
+                for (let i = 0; i < 6; i++) {
+                    const sparkleX = x + (Math.random() - 0.5) * 50 * scale;
+                    const sparkleY = stemY + (Math.random() - 0.5) * 80 * scale;
+                    
+                    ctx.fillStyle = `rgba(209, 165, 212, ${Math.random() * 0.7})`;
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = '#d1a5d4';
+                    
+                    ctx.beginPath();
+                    ctx.arc(sparkleX, sparkleY, Math.random() * 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            ctx.shadowBlur = 0;
+        }
+        
+        function animate() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const centerX = canvas.width / 2;
+            const baseY = canvas.height;
+            
+            // Sol tarafta otlar (güllere yakın)
+            for (let i = 0; i < 6; i++) {
+                drawGrass(centerX - 140 + i * 12, 90 + Math.random() * 50, (Math.random() - 0.5) * 12);
+            }
+            
+            // 3 gül - ortada
+            drawRoseStem(centerX - 80, baseY, 250, 1, 0);
+            drawRoseStem(centerX, baseY, 280, 1.1, 0.05);
+            drawRoseStem(centerX + 80, baseY, 260, 1, 0.03);
+            
+            // Sağ tarafta otlar (güllere yakın)
+            for (let i = 0; i < 6; i++) {
+                drawGrass(centerX + 70 + i * 12, 90 + Math.random() * 50, (Math.random() - 0.5) * 12);
+            }
+            
+            // Neon yazı - "Seni Çok Seviyorum" (yavaşça beliriyor)
+            if (progress > 0.3) {
+                const textP = Math.min((progress - 0.3) / 0.7, 1);
+                const textY = canvas.height - 80;
+                
+                ctx.font = `bold ${50 * textP}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // Glow efekti
+                ctx.shadowBlur = 40 * textP;
+                ctx.shadowColor = '#d1a5d4';
+                
+                // Gradient renk
+                const gradient = ctx.createLinearGradient(centerX - 250, 0, centerX + 250, 0);
+                gradient.addColorStop(0, '#d4a5d4');
+                gradient.addColorStop(0.5, '#b19cd9');
+                gradient.addColorStop(1, '#d4a5d4');
+                
+                ctx.fillStyle = gradient;
+                ctx.globalAlpha = textP;
+                ctx.fillText('Seni Çok Seviyorum', centerX, textY);
+                
+                // Ekstra parıltı
+                ctx.shadowBlur = 60 * textP;
+                ctx.fillText('Seni Çok Seviyorum', centerX, textY);
+                
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+            
+            if (progress < maxProgress) {
+                progress += growthSpeed;
+            }
+            
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+    </script>
+</body>
+</html>
